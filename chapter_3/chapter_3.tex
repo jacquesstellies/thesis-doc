@@ -8,7 +8,7 @@ In this chapter the framework is built to represent the underactuated spacecraft
 % @TODO: Mention EOSSAT-1 here. 
 
 \section{EOSSAT-1 Satellite}
-EOSSAT-1 is a 176kg microsatellite launched in 2023 into sun-synchronous orbit with a perigee altitude of 516 km and an apogee altitude of 537 km. The satellite is an optical Earth observation agricultural land monitoring and is equipped with a camera able to image 11 spectral bands .  and a set of solar panels. The satellite's attitude control system consists of four reaction wheels and a set of magnetorquers.
+EOSSAT-1 is a $176\text{kg}$ small satellite launched in 2023 into sun-synchronous orbit with a perigee altitude of 516 km and an apogee altitude of $537 km$. The satellite is an optical Earth observation agricultural land monitoring and is equipped with a camera able to image 11 spectral bands at a GSD (Ground Sample Distance) of $2.8\text{m}$ at multispectral bandwidths and $1.4\text{m}$ panchromatic.  and a set of solar panels. The satellite's attitude control system consists of four reaction wheels and a set of magnetorquers.
 
 \section{Visualisation of the Simulation}
 An internal tool was provided by Dragonfly Aerospace to visualise the simulation results used in this thesis. The tool allows for the visualisation of the satellite's attitude and position in orbit. The visualisation tool is used to present the results of the simulations in a clear and intuitive manner, allowing for easy interpretation of the results. \autoref{fig:visualizer_introduction} shows a screenshot of the visualisation tool, with the satellite in orbit.
@@ -223,7 +223,14 @@ where $\vec{\omega}_e = \vec{\omega} - [\vec{C}]^{BR}\vec{\omega}_d$ is the angu
 
 \subsection{Attitude Dynamics}
 
-The satellite is modelled as a rigid body. The angular acceleration $\vec{\dot{\omega}}$ of a rigid body relative to the inertial frame with mass moment of inertia $\vec{J}$ can be modelled using the Newton-Euler Equation 
+EOSSAT-1 can be modelled as a rigid body with a measured mass moment of inertia (with error of $\pm 5\%$) $\vec{J}$ of 
+%% @TODO: check this error uncertainty
+\begin{align*}
+    \vec{J} &= \begin{bmatrix} J_{xx} & J_{xy} & J_{xz} \\ J_{yx} & J_{yy} & J_{yz} \\ J_{zx} & J_{zy} & J_{zz} \end{bmatrix}
+    &= \begin{bmatrix} 10.0 & 1.2 & 0.5 \\ 1.2 & 19.0 & 1.5 \\ 0.5 & 1.5 & 25.0 \end{bmatrix}
+\end{align*}
+
+The angular acceleration $\vec{\dot{\omega}}$ of a rigid body relative to the inertial frame with mass moment of inertia $\vec{J}$ can be modelled using the Newton-Euler Equation 
 
 \begin{equation} \label{eq:sat_dynamics_simple}
 \vec{J}\vec{\dot{\omega}} = \sum{\vec{\tau_{ext}}} - \vec{\omega}\times\vec{h}
@@ -272,12 +279,7 @@ where $\vec{r}$ is the position of the satellite relative to the centre of the E
 
 Orbits can be defined by six parameters, known as the Keplerian elements. These are the semi-major axis $a$, eccentricity $e$, inclination $i$, right ascension of the ascending node (RAAN) $\Omega$, argument of perigee $\omega$ and true anomaly $\theta$. The semi-major axis defines the size of the orbit, the eccentricity defines the shape of the orbit, the inclination defines the tilt of the orbit relative to the equatorial plane, the right ascension of the ascending node defines the orientation of the orbit in space, the argument of perigee defines where in the orbit the closest approach to Earth occurs and finally the true anomaly defines where in the orbit the satellite is at a given time.
 
-\begin{figure}
-    \centering
-    \includegraphics[width=1.0\linewidth]{chapter_3/orbital_elements.png}
-    \caption{Diagram showing the six Keplerian elements which define a satellite's orbit taken from \cite{curtis2015orbital}.}
-    \label{fig:orbital_elements}
-\end{figure}
+\input{chapter_3/orbital_elements}
 
 
 
@@ -287,7 +289,7 @@ EOSSAT-1 sits in a 500 km sun-synchronous orbit, common for an Earth Observation
     \dot{\Omega} = -\Big[\frac{3}{2}\frac{\sqrt{\mu} J_2 R_E^2}{a^{7/2}(1-e^2)^2}\Big]\cos i
 \end{equation}
 
-where $\dot{\Omega}$ is the rate of change of the RAAN (the nodal precession rate), $\mu$ is the Earth's gravitational parameter, $J_2$ is the second zonal harmonic coefficient describing the Earth's oblateness, $R_E$ is the equatorial radius of the Earth, $a$ is the semi-major axis, $e$ is the eccentricity and $i$ is the inclination. For the orbit to be sun-synchronous, the node must precess at the same rate at which the Earth orbits the Sun, $\dot{\Omega} = 360^\circ / 365.2422 \text{ days} \approx 0.9856^\circ$/day. Since $\dot{\Omega}$ is negative for prograde inclinations ($i < 90^\circ$), this is only possible for retrograde orbits. Substituting this node rate into the Equation for a given $a$ and $e$ this Equation fixes the inclination of a sun-synchronous orbit. 
+where $\dot{\Omega}$ is the rate of change of the RAAN (the nodal precession rate), $\mu$ is the Earth's gravitational parameter, $R_E$ is the equatorial radius of the Earth, $J_2$ is the harmonic coefficient describing the Earth's oblateness, $a$ is the semi-major axis, $e$ is the eccentricity and $i$ is the inclination. For the orbit to be sun-synchronous, the node must precess at the same rate at which the Earth orbits the Sun, $\dot{\Omega} = 360^\circ / 365.2422 \text{ days} \approx 0.9856^\circ$/day. Substituting this node rate into the Equation for a given eccentricity $e$ and semi-major axis $a$ this Equation fixes the inclination of a sun-synchronous orbit. 
 
 Because the orbital plane then keeps a fixed orientation relative to the Sun, the RAAN is not a convenient way to specify the orbit. A given RAAN corresponds to a different local solar time depending on the date. Sun-synchronous orbits are instead described by the local time of the descending node (LTDN), which is the mean local solar time at which the satellite crosses the equator moving southward (typically specified in hours and minutes or fractions of hours i.e.: 12h30m or 12.5h). The local time of the ascending node (LTAN) is offset from this by twelve hours. The LTDN is constant over the lifetime of the orbit and fixes the RAAN at the epoch $t_0$ through
 \begin{equation}
@@ -295,7 +297,7 @@ Because the orbital plane then keeps a fixed orientation relative to the Sun, th
 \end{equation}
 where $\alpha_{\text{ms}}$ is the right ascension of the mean Sun at the epoch and the LTDN is expressed in hours. The LTDN is therefore listed in \autoref{tab:orbit_params} in place of the RAAN, and the RAAN is derived from it.
 
-Though not the exact orbit of EOSSAT-1, the following orbital parameters are used for simulation purposes in this thesis:
+Though not the exact orbit initial orbit of EOSSAT-1, the following closely matching orbital parameters used for simulation purposes in this thesis:
 
 
 \begingroup
@@ -321,7 +323,7 @@ Though not the exact orbit of EOSSAT-1, the following orbital parameters are use
 \end{table}
 \endgroup
 
-\autoref{fig:ltdn_orbit} shows the geometry of this orbit relative to the Sun.
+\autoref{fig:ltdn_orbit} shows the LTDN and LTAN locations of EOSSAT's orbit relative to the Sun.
 \input{chapter_3/ltdn_diagram}
 
 \vspace{1cm}
@@ -335,11 +337,11 @@ Disturbance torques acting on a satellite in LEO are:
     \item Aerodynamic drag torque
     \item Gravity gradient torque
     \item Solar radiation pressure torque
-    \item Magnetic dipole torque
+    \item Residual magnetic dipole moment
 \end{itemize} 
 
 \subsubsection{Aerodynamic Torque}
-Aerodynamic drag forces arise from the interaction of the satellite with the residual atmosphere present in LEO. Although the drag force is complex and time-varying due to atmospheric density fluctuations, it can be approximated under simplifying assumptions \cite{auretDesignAerodynamicAttitude2011}. For a near-circular orbit, the angle $x_{o,east}$ between the co-rotating atmosphere and the orbital path is given by
+Aerodynamic drag forces arise from the interaction of the satellite with the residual atmosphere present in LEO. Although the drag force is complex and time-varying due to atmospheric density fluctuations, solar-activity and spacecraft orientation, it can be approximated under simplifying assumptions \cite{auretDesignAerodynamicAttitude2011}. For a near-circular orbit, the angle $x_{o,east}$ between the co-rotating atmosphere and the orbital path is given by
 
 \begin{equation}
     x_{o,east} = \begin{cases}
@@ -409,7 +411,19 @@ As with the aerodynamic torque, the disturbance torque about the satellite centr
 Since the direction of $\hat{\vec{s}}$ changes slowly over the course of an orbit relative to the orbital period, and reverses only when the satellite passes through the Earth's shadow, the SRP torque is typically treated as a slowly-varying or constant disturbance over the timescale of an attitude control manoeuvre.
 
 \subsubsection{Magnetic Dipole Torque}
-Satellites have a significant current running through their solar panels and wiring. The interaction between this current and the Earth's magnetic field produces a disturbance torque on the satellite. However with clever design this can be minimized. Solar panel manufacturers design their solar panels to mitigate this effect by using a balanced wiring layout. As such this torque is usually negligible and will be ignored in the analysis of the satellite's attitude dynamics.
+Satellites have significant currents running through their solar panels and wiring which give the satellite a residual magnetic moment (RMM) \cite{Hosonuma2012APA}. The interaction between this RMM and the Earth's magnetic field produces a disturbance torque on the satellite. It is important to estimate the torque produced by this effect as it can dominate the disturbance torques acting on a satellite in LEO. The RMM is in general time-varying and difficult to model due to the changing current during power generation and consumption. Many designers will use a conservative estimate of the magnetic dipole moment and model it as a static dipole \cite{Hosonuma2012APA}. To estimate this magnetic moment, example satellites in the microsatellite class have been found in literature to use as a guide.  For example, the RMM of the $35\,\text{kg}$ Nano-JASMINE microsatellite was budgeted as $0.1\,\text{A\,m}^2$ in its disturbance analysis, while its measured constant component was approximately $0.04\,\text{A\,m}^2$ \cite{Hosonuma2012APA}. At the larger end, the $522\,\text{kg}$ CHAMP satellite was measured to have an RMM of $1.1\,\text{A\,m}^2$, despite a dedicated magnetic cleanliness programme \cite{luhrCHAMPMagneticProp}. The resulting torque can be calculated using \autoref{eq:magt_torque}.
+
+The RMM of EOSSAT-1 is expected to be small, as its wiring is laid out to minimise current loops. To evaluate the controller under worst-case conditions, however, a conservative RMM of $0.5\,\text{A\,m}^2$ is assumed, which lies between the values reported for the two satellites above. The resulting torque is calculated using \autoref{eq:magt_torque}.
+
+
+%%%
+% Satellites have significant currents running through their solar panels and wiring, and contain components made from magnetic materials, which together give the satellite a residual magnetic moment (RMM) \cite{Hosonuma2012APA}. The interaction between this RMM and the Earth's magnetic field produces a disturbance torque which, owing to their small moments of inertia, can be the dominant disturbance torque acting on small satellites in LEO \cite{Hosonuma2012APA, sharifiLowCostMagneticDipole}. The RMM is in general time-varying and difficult to model, as the current loops change with power generation, power consumption and the switching of components. It is therefore common to consider only its constant component and to model it as a static dipole \cite{Hosonuma2012APA}, using a conservative estimate of its magnitude during design. For example, the RMM of the $35\,\text{kg}$ Nano-JASMINE microsatellite was budgeted as $0.1\,\text{A\,m}^2$ in its disturbance analysis, while its measured constant component was approximately $0.04\,\text{A\,m}^2$ \cite{Hosonuma2012APA}. At the larger end, the $522\,\text{kg}$ CHAMP satellite was measured to have an RMM of $1.1\,\text{A\,m}^2$, despite a dedicated magnetic cleanliness programme \cite{<champ-mass-ref>, luhrCHAMPMagneticProp}.
+
+% The RMM of EOSSAT-1 is expected to be negligibly small, as its wiring is laid out to minimise current loops. To evaluate the controller under worst-case conditions, however, a conservative RMM of $0.5\,\text{A\,m}^2$ is assumed, which lies between the values reported for the two satellites above. The resulting torque is calculated using \autoref{eq:magt_torque}.
+
+% The RMM can be reduced through careful design, for example by laying out the solar cells so that the currents through them cancel, and by twisting wiring harnesses to reduce current loop areas \cite{Hosonuma2012APA}.
+%%%
+
 
 \section{Attitude Control}
 
@@ -440,7 +454,7 @@ where $\vec{m}$ is the generated magnetic moment of the magnetorquer and $\vec{B
 \subsection{Reaction Wheels}
 Reaction wheel dynamics can be modelled as a simple DC motor with a flywheel attached to the shaft. Sidi \cite{sidiAttitudeDynamicsKinematics1997} models the dynamics of the reaction wheel as follows:
 
-\begin{figure}
+\begin{figure}[H]
     \centering
     \includegraphics[width=1.0\linewidth]{chapter_3/Reaction_Wheel_Model.drawio.png}
     \caption{Reaction Wheel Dynamics Model \cite{sidiAttitudeDynamicsKinematics1997}.}
@@ -449,14 +463,17 @@ Reaction wheel dynamics can be modelled as a simple DC motor with a flywheel att
 
 where $\tau_c$ is the commanded torque, $K_M$ is the motor torque constant, $K$ is the current-loop integrator gain, $V_m$ is the motor terminal voltage, $R_m$ is the motor winding resistance, $i_m$ is the motor armature current, $K_v$ is the back-EMF constant, $\dot{h}_w$ is the net torque delivered to the wheel, $J_W$ is the reaction wheel moment of inertia, $\omega^{WI}$ is the resulting wheel angular rate, $\nu$ is the wheel bearing viscous friction coefficient which is combined with the block describing the Coulomb and dry friction to be fed back into the wheel torque, $\omega^{WB}$ is the wheel angular rate relative to the spacecraft body (used to compute the friction torque), $\vec{J}_B$ is the spacecraft body moment of inertia, and $\omega^{BI}$ is the spacecraft body angular rate, which combines with the wheel torque to give the net reaction torque on the body.
 
-$K_M$, $K$ and $V_m$ are usually not supplied by the manufacturer of a (commercial off the shelf) COTS reaction wheel so control system designers typically use a simplified model. Typically a COTS reaction wheel is controlled by an internal PID controller which takes the error between the commanded and actual wheel speed and outputs a voltage to the motor. Since the response of the wheel is much faster than that of the spacecraft, the wheel torque can be considered to be applied instantaneously to the spacecraft. Thus, the internal motor dynamics can be neglected. Since the wheel is spinning at high speed relative to the satellite, the satellite's angular rate can be neglected in the wheel dynamics. Thus the simplified reaction wheel dynamics can be modelled as:
-\begin{figure}
+$K_M$, $K$ and $V_m$ are usually not supplied by the manufacturer of a (commercial off the shelf) COTS reaction wheel so control system designers typically use a simplified model. Typically a COTS reaction wheel is controlled by an internal PID controller which takes the error between the commanded and actual wheel speed and outputs a voltage to the motor. Since the response of the wheel is much faster than that of the spacecraft, the wheel torque can be considered to be applied instantaneously to the spacecraft. Thus, the internal motor dynamics can be neglected. The wheel is spinning at high speed relative to the satellite, the satellite's angular rate can be neglected in the wheel dynamics. Thus the simplified reaction wheel dynamics can be modelled as:
+\begin{figure}[H]
     \centering
     \includegraphics[width=1.0\linewidth]{chapter_3/Reaction_Wheel_Model_Simplified.drawio.png}
     \caption{Reaction Wheel Dynamics Model Simplified.}
     \label{fig:rw_dynamics_simplified}
 \end{figure}
 
+Coulomb friction causes wheel speed deadband around zero speed which can 
+
+% @TODO: how should I word neglecting the zero speed crossings?
 \subsection{Reaction Wheel Faults}
 Faults in reaction wheels can be broadly categorized as follows \cite{ZarouratiMohammad2023Daar}. Four representative fault types are defined according to how the wheel's speed characteristic deviates from its commanded value:
 

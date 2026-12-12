@@ -9,7 +9,7 @@ The underactuated system described in \autoref{chap:modelling} is a highly non-l
 As mentioned in \autoref{underactuated_lit_review}, a controllability analysis of an underactuated satellite is presented in \cite{aeyelsStabilizationNonLinear} by Aeyels. They show that a satellite with 2 reaction wheels is globally asymptotically stable by either a discontinuous or a smooth, time-varying feedback control law. It is also shown that it is not controllable via a smooth time invariant control law. The authors prove that their proposed control law can achieve global asymptotic stability for the system via the centre manifold theorem. In \cite{aeyelsComments} Aeyels and Szafranski show that a key requirement is that the total angular momentum of the satellite must be zero $\vec{h} = 0$ in order to achieve stability. 
 
 Nadafi and Kabganian \cite{nadafiRobustBacksteppingAttitude2021} build on this work and present a time-varying backstepping controller.
-
+% @TODO: Add more here on the controllablility
 \section{Backstepping}
 \label{subsec:backstepping_procedure}
 In order to understand the backstepping controller designed by Nadafi and Kabganian \cite{nadafiRobustBacksteppingAttitude2021}, it is necessary to understand the backstepping procedure. Backstepping is a non-linear design technique for stabilising the origin of a system in strict-feedback form. It entails designing a series of virtual control inputs each of which stabilises a subsystem and ultimately the overall system. The method is recursive in that the controller for the $i^{th}$ subsystem depends on the controller for the $(i-1)^{th}$ subsystem. The satellite kinematic and dynamic equations represent a 2nd order cascade system. A Lyapunov function is selected for each subsystem and the control law is designed to force the time derivative to this surface.
@@ -129,14 +129,26 @@ This process can be visualized in \autoref{fig:backstepping}.
 Nadafi and Kabganian \cite{nadafiRobustBacksteppingAttitude2021} present a robust backstepping attitude tracking controller for an underactuated spacecraft equipped with two reaction wheels, addressing the coupled kinematic--dynamic (cascade) model in the presence of actuator saturation and time-varying perturbations. They name this controller the FNDO-BS (`Finite-Time Nonlinear Disturbance Observer`-`Backstepping`) Controller. The key contribution is a novel hypersurface that stabilises the unactuated attitude degrees of freedom via virtual inputs, enabling full asymptotic convergence of both angular velocity error and quaternion error using only two torques. They require no limitations on the reference quaternion.
 
 \subsection{Cascade Model}
-
+\label{subsec:cascade_model}
 To design the controller, Nadafi and Kabganian consider the reduced spacecraft model error i.e.: the actuated dynamics and kinematics. In order to ensure the robustness of their controller actuator faults as a bounded disturbance $\dot{h}_{dw}$ on the actuated dynamics and assume some constant effectiveness reduction $\rho_w = 0$ on the actuated wheels
 
 \begin{equation}
     \dot{h}_{dw} = \rho_w \dot{h}_w
 \end{equation}
 
-Under the assumptions (z-axis is the unactuated axis; total angular momentum is zero so $\omega_z = 0$), the full spacecraft dynamics reduce to a two-part cascade system in the actuated angular velocity error $\boldsymbol{\omega}^r_e = [\omega_{ex},\, \omega_{ey}]^T \in \mathbb{R}^2$ and the quaternion error vector $\vec{q}_e \in \mathbb{R}^3$:
+Furthermore, some key simplifying assumptions are made by Nadafi and Kabganin when modelling the system which can be surmized as follows:
+\begin{enumerate}
+    \item The z-axis is the unactuated axis; $\dot{h}_wz = 0$.
+    \item The total angular momentum is zero so $\omega_z = 0$ (see \autoref{sec:controllability}).
+    \item The external disturbances $\vec{\tau}_d$, including solar radiation, gravity gradient, aerodynamic, magnetics and other perturbations and its derivatives $\dot{\vec{\tau}}_d$ are bounded and sufficiently smooth. This can also be written as 
+    \begin{equation*}
+        \vec{\tau}_d \leq \eta_1, \qquad \vec{\dot{\tau}}_d \leq \eta_2
+    \end{equation*}
+    where $eta_1$ and $eta_2$ are positive constants.
+    \item The provided reference angular velocity and acceleration $\vec{\omega}_d$ and $\vec{\dot{\omega}}_d$ are bounded and continuous.
+\end{enumerate}
+
+Given the above, the full spacecraft dynamics reduce to a two-part cascade system in the actuated angular velocity error $\boldsymbol{\omega}^r_e = [\omega_{ex},\, \omega_{ey}]^T \in \mathbb{R}^2$ and the quaternion error vector $\vec{q}_e \in \mathbb{R}^3$:
 \begin{equation}
     \begin{split}
         \dot{\vec{q}}_e = \frac{1}{2}\begin{bmatrix}
@@ -144,14 +156,14 @@ Under the assumptions (z-axis is the unactuated axis; total angular momentum is 
             q_{e3} &  q_{e0} \\
             -q_{e2} &  q_{e1}
         \end{bmatrix} \label{eq:cascade_kin}
-        \vec{\dot{\omega}_e^r}
-        = A(\vec{q}_e)\vec{\dot{\omega}_e^r}
+        \vec{\omega_e}^r
+        = A(\vec{q}_e)\vec{\omega_e}^r
     \end{split}
 \end{equation}
 
 \begin{equation}
 \begin{split}
-        \vec{\dot{\omega}}^r_e &= \{\vec{J}^r\}^{-1}\dot{\vec{h}}^r_w - \vec{C}^r \vec{\dot{\omega}}_d^r + \{ c_{31} \omega_{dx} + c_{32} \omega_{dy}\}[\omega_{ey} \ -\omega_{ex}]^T + \{\vec{J}^r\}^{-1} \vec{\tau}_d^r + \{\vec{J}^r\}^{-1} \vec{\rho_w} \dot{\vec{h}}_w^r \\
+        \vec{\dot{\omega}}^r_e &= \{\vec{J}^r\}^{-1}\dot{\vec{h}}^r_w - \vec{C}^r \vec{\dot{\omega}}_d^r + \{ c_{31} \omega_{dx} + c_{32} \omega_{dy}\}[\omega_{ey} \ -\omega_{ex}]^T + \{\vec{J}^r\}^{-1} (\vec{\tau}_d^r + \vec{\rho_w}) \dot{\vec{h}}_w^r \\
     &= \vec{u} + \vec{F} + \vec{d} \label{eq:cascade_dyn} \\
 \end{split}
 \end{equation}
@@ -302,9 +314,6 @@ Furthermore, the FNDO is designed to estimate the lumped disturbance $\vec{d}$ w
 Finally, it is important to note that the BS FNDO is a continuous controller and does not account for discrete-time implementation. In practice, the controller will be implemented in discrete time with a sample period $\Delta t$. The continuous-time control law is discretized using a zero-order hold, which can introduce additional dynamics and affect stability. For the simulations below a very fast sample time of $\Delta t = 0.01$~s is used. This mitigates the effects of discretization on the performance of the controller but is unrealistic for many controller applications. Designing the controller for discrete-time implementation will be an important area of future work.
 % @TODO: Fix this!!
 
-\subsubsection{Sun-Pointing and Unactuated Axis Angular Rate Tracking}
-
-
 \subsection{Linearization and Gain Selection}
 
 In order to select the controller gains, the nonlinear system is linearised about the reference trajectory. The linearisation is performed in the error coordinates $\vec{q}_e$ and $\boldsymbol{\omega}^r_e$ defined in \autoref{subsec:attitude_error}. The linearised system is then used to design the gains $\Lambda$, $\Gamma_z$ for the backstepping controller. The gains are selected to achieve a desired closed-loop response, taking into account the trade-off between performance and robustness.
@@ -319,9 +328,129 @@ Taking the error dynamics \autoref{eq:cascade_dyn} and substituting the control 
     - \left(\vec{q}_e^T \Lambda A(\vec{q}_e)\right)^T - \Gamma_z \vec{Z}
 \end{align*}
 
-The primary interest is the linearisation about the origin $\vec{q}_e = \vec{0}$, $\boldsymbol{\omega}^r_e = \vec{0}$ about the actuated axes since the unactuated axis is a function of both  
+Since the kinematics give $\dot{\vec{q}}_e = A(\vec{q}_e)\boldsymbol{\omega}^r_e$ and $\boldsymbol{\omega}^r_e = \vec{Z} + \boldsymbol{\Phi}$, the first term is exactly the time derivative of the hypersurface along trajectories, $\dot{\boldsymbol{\Phi}} = \frac{\partial\boldsymbol{\Phi}}{\partial\vec{q}_e}A(\vec{q}_e)(\vec{Z} + \boldsymbol{\Phi})$. The dynamics of the hypersurface error $\vec{Z} = \boldsymbol{\omega}^r_e - \boldsymbol{\Phi}$ are therefore
+\begin{equation}
+    \dot{\vec{Z}} = \vec{\dot{\omega}}^r_e - \dot{\boldsymbol{\Phi}} = -\left(\vec{q}_e^T \Lambda A(\vec{q}_e)\right)^T - \Gamma_z \vec{Z}
+    \label{eq:Zdot_closed_loop}
+\end{equation}
+which holds exactly under perfect disturbance cancellation. The term $-\left(\vec{q}_e^T \Lambda A(\vec{q}_e)\right)^T$ is the cross term that cancels the $\vec{q}_e^T\Lambda A(\vec{q}_e)\vec{Z}$ contribution of $V_a$ to $\dot{V}$ in the composite Lyapunov function. It couples the kinematic and dynamic stages, so the closed loop is not a simple cascade of two independent first-order loops with poles at $-\lambda_i$ and $-\Gamma_{z,ii}$.
 
-% Mention awarenesss of wheel angular momentum limits, torque saturation
+\subsubsection*{Small-Error Linearisation}
+The primary interest is the linearisation about the origin $\vec{q}_e = [1,\,0,\,0,\,0]^T$, $\boldsymbol{\omega}^r_e = \vec{0}$, which is the operating point of a well-tracked reference trajectory. Retaining only first-order terms in the error, $q_{e0} \approx 1$ and all products of error components vanish, so that
+\begin{equation}
+    A(\vec{q}_e) \approx \frac{1}{2}\begin{bmatrix} 1 & 0 \\ 0 & 1 \\ 0 & 0 \end{bmatrix}, \qquad
+    \boldsymbol{\Phi}(\vec{q}_e) \approx -2\Lambda^r \vec{q}_e^r, \qquad
+    \left(\vec{q}_e^T \Lambda A(\vec{q}_e)\right)^T \approx \frac{1}{2}\Lambda^r \vec{q}_e^r
+\end{equation}
+where $\vec{q}_e^r = [q_{e1},\, q_{e2}]^T$ and $\Lambda^r = \mathrm{diag}(\lambda_1, \lambda_2)$. The $a\,q_{e2}q_{e3}$ and $b\,q_{e1}q_{e3}$ terms of \autoref{eq:hypersurface} are second order and drop out. Substituting into the kinematics \autoref{eq:cascade_kin} and \autoref{eq:Zdot_closed_loop} gives, for each actuated axis $i \in \{1, 2\}$,
+\begin{equation}
+    \frac{d}{dt}\begin{bmatrix} q_{ei} \\ Z_i \end{bmatrix} =
+    \begin{bmatrix}
+        -\lambda_i & \frac{1}{2} \\
+        -\frac{1}{2}\lambda_i & -\Gamma_{z,ii}
+    \end{bmatrix}
+    \begin{bmatrix} q_{ei} \\ Z_i \end{bmatrix}
+    \label{eq:linearised_axis}
+\end{equation}
+for a diagonal $\Gamma_z$. The two actuated axes decouple, so each can be designed independently. The unactuated rate $\dot{q}_{e3} = \frac{1}{2}(-q_{e2}\omega_{ex} + q_{e1}\omega_{ey})$ is second order and vanishes entirely, so $q_{e3}$ is uncontrollable in the linearised model and $\lambda_3$ does not appear. This is consistent with \autoref{sec:controllability}: the unactuated axis can only be steered through the nonlinear (Lie bracket) terms, so the linear design governs the actuated axes only, and $\lambda_3$ is selected separately below.
+
+The characteristic polynomial of \autoref{eq:linearised_axis} is
+\begin{equation}
+    s^2 + (\lambda_i + \Gamma_{z,ii})\,s + \lambda_i\left(\Gamma_{z,ii} + \tfrac{1}{4}\right) = 0
+    \label{eq:bs_char_poly}
+\end{equation}
+Both coefficients are positive for any $\lambda_i, \Gamma_{z,ii} > 0$, so the linearised closed loop is stable for all positive gains. This is consistent with the Lyapunov result, whose condition $\lambda_{\min}(\Gamma_z) > \frac{1}{2}$ is sufficient for the global nonlinear proof but not necessary locally.
+
+The polynomial has a direct physical interpretation. With the small-angle approximation $\theta_i \approx 2q_{ei}$, eliminating $Z_i = \dot{\theta}_i + \lambda_i\theta_i$ from \autoref{eq:linearised_axis} gives
+\begin{equation}
+    \ddot{\theta}_i + 2\zeta\omega_n\dot{\theta}_i + \omega_n^2\theta_i = 0, \qquad
+    \omega_n^2 = \lambda_i\left(\Gamma_{z,ii} + \tfrac{1}{4}\right), \qquad
+    2\zeta\omega_n = \lambda_i + \Gamma_{z,ii}
+    \label{eq:bs_equivalent_pd}
+\end{equation}
+Near the reference, the FNDO-BS controller therefore behaves as a proportional-derivative attitude controller with stiffness $\omega_n^2$ and damping $2\zeta\omega_n$, expressed in acceleration units. Since $\vec{u}$ is an angular acceleration, the corresponding wheel torque about axis $i$ is approximately
+\begin{equation}
+    |\tau_i| \approx J_{ii}\left(\omega_n^2|\theta_i| + 2\zeta\omega_n|\dot{\theta}_i|\right)
+    \label{eq:bs_torque_estimate}
+\end{equation}
+The gains are thus independent of the spacecraft inertia, but the torque required to realise a given $\omega_n$ grows linearly with it. Gains that are appropriate for one spacecraft can saturate the actuators of a larger one.
+
+The system is critically damped ($\zeta = 1$) when the discriminant of \autoref{eq:bs_char_poly} vanishes:
+\begin{equation}
+    (\lambda_i + \Gamma_{z,ii})^2 = 4\lambda_i\left(\Gamma_{z,ii} + \tfrac{1}{4}\right)
+    \quad\Longleftrightarrow\quad
+    (\lambda_i - \Gamma_{z,ii})^2 = \lambda_i
+\end{equation}
+that is, at $\Gamma_{z,ii} = \lambda_i \pm \sqrt{\lambda_i}$. Without the cross-coupling term the condition would be $\Gamma_{z,ii} = \lambda_i$ exactly. The coupling widens this single point into a band $\lambda_i - \sqrt{\lambda_i} < \Gamma_{z,ii} < \lambda_i + \sqrt{\lambda_i}$ within which the poles are complex. Note that \autoref{eq:bs_char_poly} is not dimensionally homogeneous. In $\boldsymbol{\Phi}$, $\lambda_i$ has units of $\mathrm{s^{-1}}$, while in $V_a = \frac{1}{2}\vec{q}_e^T\Lambda\vec{q}_e$, added to $\frac{1}{2}\vec{Z}^T\vec{Z}$, it must carry units of $\mathrm{s^{-2}}$. The same constant is used in both roles, so the $\frac{1}{4}\lambda_i$ term, and every expression derived from it, holds only with time measured in seconds. A practical consequence is that the coupling term contributes a large share of the stiffness at small $\lambda_i$.
+
+\subsubsection*{Gain Selection by Pole Placement}
+\autoref{eq:bs_equivalent_pd} can be inverted, so the designer may specify the closed-loop natural frequency $\omega_n$ and damping ratio $\zeta$ directly and solve for the gains. Substituting $\Gamma_{z,ii} = 2\zeta\omega_n - \lambda_i$ into the stiffness gives the quadratic
+\begin{equation}
+    \lambda_i^2 - \left(2\zeta\omega_n + \tfrac{1}{4}\right)\lambda_i + \omega_n^2 = 0
+\end{equation}
+with roots
+\begin{equation}
+    \lambda_i = \frac{1}{2}\left[\left(2\zeta\omega_n + \tfrac{1}{4}\right) \mp \sqrt{\left(2\zeta\omega_n + \tfrac{1}{4}\right)^2 - 4\omega_n^2}\,\right], \qquad
+    \Gamma_{z,ii} = 2\zeta\omega_n - \lambda_i
+    \label{eq:bs_gain_inversion}
+\end{equation}
+Real gains exist for $\zeta \geq 1$ at any $\omega_n$, and for $\zeta < 1$ only when $\omega_n \leq 1/(8(1-\zeta))$; for example $\omega_n \leq 0.43\ \mathrm{rad/s}$ at $\zeta = 0.707$. The smaller root is used throughout. For the low bandwidths relevant here, the larger root gives $\Gamma_{z,ii} \leq 0$, which is inadmissible. A small $\lambda_i$ also has a useful nonlinear property. For a single-axis error of angle $\theta_i$, \autoref{eq:hypersurface} gives exactly $|\Phi_i| = 2\lambda_i q_{e0}|q_{ei}| = \lambda_i|\sin\theta_i| \leq \lambda_i$, so $\lambda_i$ bounds the body rate the hypersurface demands for large errors. This bounds the wheel momentum the feedback can call for. Representative gain pairs are given in \autoref{tab:bs_gain_pairs}.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}c c c c c@{}}
+\hline
+$\zeta$ & $\omega_n$ [rad/s] & $\lambda_i$ & $\Gamma_{z,ii}$ & $\tau_y$ for a $1^\circ$ error, $J_{yy} = 19\ \mathrm{kg\,m^2}$ [N\,m] \\
+\hline
+$1$     & $0.2$ & $0.069$ & $0.331$ & $0.013$ \\
+$1$     & $0.3$ & $0.124$ & $0.476$ & $0.030$ \\
+$1$     & $0.4$ & $0.185$ & $0.615$ & $0.053$ \\
+$1$     & $0.6$ & $0.318$ & $0.882$ & $0.119$ \\
+$0.707$ & $0.3$ & $0.183$ & $0.241$ & $0.030$ \\
+$0.707$ & $0.4$ & $0.328$ & $0.237$ & $0.053$ \\
+\hline
+\end{tabular}
+\caption{Backstepping gain pairs obtained from \autoref{eq:bs_gain_inversion} for a specified natural frequency and damping ratio, together with the proportional torque demanded by a $1^\circ$ attitude error from \autoref{eq:bs_torque_estimate}.}
+\label{tab:bs_gain_pairs}
+\end{table}
+
+Applying \autoref{eq:bs_equivalent_pd} to the gains of Nadafi and Kabganian ($\lambda_1 = \lambda_2 = 3$, $\Gamma_z = \mathrm{diag}(1.5,\,1.2)$) gives $\omega_n = 2.29\ \mathrm{rad/s}$, $\zeta = 0.98$ on the $x$-axis and $\omega_n = 2.09\ \mathrm{rad/s}$, $\zeta = 1.01$ on the $y$-axis. Both sit almost exactly on the lower critical-damping boundary $\Gamma_{z,ii} = \lambda_i - \sqrt{\lambda_i} = 1.27$. This explains why $\Gamma_z < \Lambda$ in the original design: it gives the fastest non-oscillatory response for the least $\Gamma_z$, and hence the least torque and rate-noise amplification. Any overshoot those gains produce in large manoeuvres is therefore nonlinear and not visible in the linear model. It has three sources:
+\begin{itemize}
+    \item the $a\,q_{e2}q_{e3}$ and $b\,q_{e1}q_{e3}$ terms of \autoref{eq:hypersurface}, which deliberately drive the actuated axes away from their reference in order to steer $q_{e3}$;
+    \item the large rate demanded by $\boldsymbol{\Phi}$ when $\lambda_i$ is large, which leaves the deceleration phase reliant on torque headroom and on the observer tracking the rapidly growing gyroscopic terms;
+    \item the finite-time transient of the FNDO from its zero initial state.
+\end{itemize}
+
+\subsubsection*{Selecting $\omega_n$ and $\zeta$}
+With the gains parameterised by $(\omega_n, \zeta)$, the natural frequency is chosen within a window bounded by the following considerations:
+\begin{itemize}
+    \item \textbf{Torque authority.} From \autoref{eq:bs_torque_estimate}, $J_{ii}\,\omega_n^2\,\theta_{\max}$ plus the feedforward torque of the reference must stay below the available wheel torque. Under a multiplicative fault the FNDO cancels $\vec{d} = -\boldsymbol{\rho}_w\vec{u}$, so the commanded torque is inflated by $1/E$ and the usable torque limit becomes $E\,\tau_{\max}$.
+    \item \textbf{Momentum storage.} The rate demanded by the reference profile and by $\boldsymbol{\Phi}$ ($\leq \lambda_i$) must remain within the wheel storage capacity. This is primarily a constraint on the reference trajectory (\autoref{chap:path_planning}), but it is a further argument for small $\lambda_i$.
+    \item \textbf{Settling within the hold.} For $\zeta = 1$ the $2\%$ settling time is approximately $5.8/\omega_n$, which must be shorter than the hold segments of the manoeuvre.
+    \item \textbf{Separation from the reference and the observer.} $\omega_n$ should be several times faster than the frequency content of the reference trajectory, and several times slower than the convergence rate of the FNDO, so that $\boldsymbol{\chi}_1$ remains an accurate estimate of $\vec{d}$ on the time scale of the attitude loop.
+    \item \textbf{Sampling.} For a continuous design implemented through a zero-order hold, Franklin et al.\ recommend a sample rate of at least $20$ to $25$ times the closed-loop bandwidth \cite[\S 8.1, \S 8.5]{franklinFeedbackControlDynamic2018}, i.e.\ $\omega_{BW}\Delta t \lesssim 0.25$ to $0.31$. For $\zeta = 1$, $\omega_{BW} \approx 0.64\,\omega_n$, so the requirement becomes $\omega_n \Delta t \lesssim 0.4$. The hold also adds an average delay of $\Delta t/2$ \cite[\S 8.1]{franklinFeedbackControlDynamic2018}, which costs $\frac{1}{2}\omega_c\Delta t$ of phase at crossover $\omega_c$.
+\end{itemize}
+
+The damping ratio is chosen as $\zeta = 1$. A value of $\zeta = 0.707$ settles in practically the same time at a given $\omega_n$ and rises faster, at the cost of about $4\%$ overshoot. However, every effect neglected by the linearisation (observer lag, the zero-order hold, actuator saturation and the dropped nonlinear terms) tends to reduce the effective damping. Designing for $\zeta = 1$ leaves margin for this, and overshoot during an imaging hold is undesirable since it requires re-pointing. If step tests show that the realised damping matches the design closely, $\zeta$ may be relaxed towards $0.707$ to $0.8$.
+
+Finally, $\lambda_3$ does not affect the linear poles; it sets the coefficients $a$ and $b$ that couple $q_{e3}$ into the hypersurface. It is chosen as $\lambda_3 = 2\lambda_i$, the same ratio as in \cite{nadafiRobustBacksteppingAttitude2021}. This gives $a = -\lambda_1$, $b = \lambda_1$ and satisfies the constraint $|a| \leq |\lambda_1|$ of \autoref{eq:hypersurface}. It can then be adjusted by simulation to trade unactuated-axis convergence against actuated-axis excursion.
+
+As an example, for a spacecraft with $J_{yy} = 19\ \mathrm{kg\,m^2}$, $0.1\ \mathrm{N\,m}$ wheels with an effectiveness of $E = 0.65$ (a usable $0.065\ \mathrm{N\,m}$) and $20\ \mathrm{s}$ holds, the torque bound for errors of order $1^\circ$ excludes $\omega_n \gtrsim 0.4\ \mathrm{rad/s}$, while the settling requirement excludes $\omega_n \lesssim 0.3\ \mathrm{rad/s}$. The resulting choice $\omega_n = 0.3\ \mathrm{rad/s}$, $\zeta = 1$ gives $\lambda_i = 0.124$, $\Gamma_{z,ii} = 0.476$ and $\lambda_3 = 0.248$. Even at $\Delta t = 0.1\ \mathrm{s}$, this places the sample rate at more than $300$ times the closed-loop bandwidth. For the gains of \autoref{tab:nadafi_track_setup}, $\Delta t = 0.01\ \mathrm{s}$ gives a ratio of about $400$, so sampling of the backstepping law is not a limiting factor in either case.
+% @TODO: reference the chapter where the EOSSAT gains are used
+
+\subsubsection*{Observer Gain Selection}
+The FNDO cannot be tuned by the same method. Writing the observer errors $\vec{e}_0 = \boldsymbol{\chi}_0 - \boldsymbol{\omega}^r_e$ and $\vec{e}_1 = \boldsymbol{\chi}_1 - \vec{d}$, each axis obeys the super-twisting error dynamics
+\begin{equation}
+    \dot{e}_0 = -k_1|e_0|^{1/2}\mathrm{sign}(e_0) + e_1, \qquad
+    \dot{e}_1 = -k_2\,\mathrm{sign}(e_0) - \dot{d}, \qquad
+    k_1 = \kappa_0\sqrt{L}, \quad k_2 = \kappa_1 L
+\end{equation}
+so only the products $k_1$ and $k_2$ matter. These dynamics have no linearisation and therefore no bandwidth. $k_2$ carries units of $\mathrm{rad\,s^{-3}}$, so $\sqrt{k_2}$ is not a frequency, and because the dynamics are homogeneous the convergence time scales with the size of the error rather than being fixed. The observer is consequently tuned by simulation.
+
+The implementation replaces $\mathrm{sign}(\cdot)$ with a boundary layer $\mathrm{sat}(\cdot/\varepsilon)$. $\boldsymbol{\chi}_0$ is updated with explicit Euler, which requires the per-step gain inside the boundary layer, $\kappa_0\sqrt{L\varepsilon}\,\Delta t/\varepsilon$, to remain of order unity.
+The boundary-layer width $\varepsilon$ is applied to $e_0$, which has units of $\mathrm{rad/s}$, and must be scaled to the rate errors of the spacecraft. If $\varepsilon$ is much larger than the typical $|e_0|$, the observer operates permanently inside the boundary layer. There the correction term behaves as $|e_0|^{3/2}$, whose gain vanishes at $e_0 = 0$. The observer is then no longer a super-twisting algorithm: it converges slowly and settles into a limit cycle in $\boldsymbol{\chi}_1$ rather than converging.
+
+For the spacecraft of the example above at $\Delta t = 0.1\ \mathrm{s}$, rate errors are of order $10^{-5}$ to $10^{-4}\ \mathrm{rad/s}$, so the original $\varepsilon = 10^{-2}$ falls into this regime. A grid search over $(k_1, k_2, \varepsilon)$ on a replica of the discrete observer, followed by closed-loop verification, gave $\kappa_0 = 0.562$, $\kappa_1 = 3.16\times10^{-3}$, $L = 1$, $\varepsilon = 10^{-3}$. Relative to $\kappa_0 = 0.1$, $\kappa_1 = 0.15$, $L = 10$, $\varepsilon = 10^{-2}$, this reduced the ripple in $\boldsymbol{\chi}_1$ and in the commanded wheel torque by a factor of about four while holding under environmental disturbances. It also roughly halved the actuated-axis error transient following an abrupt drop in wheel effectiveness. The remaining low-frequency content of $\boldsymbol{\chi}_1$ is the genuine, slowly varying environmental disturbance.
 
 \section {Attitude Tracking Manoeuvre Simulations}
 \label{subsec:nadafi_tracking_sims}
